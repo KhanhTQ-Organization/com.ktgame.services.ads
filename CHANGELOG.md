@@ -1,3 +1,10 @@
+## [1.0.29](https://github.com/KhanhTQ-Organization/com.ktgame.services.ads/compare/v1.0.28...v1.0.29) (2026-12-04)
+
+
+### Bug Fixes
+
+* big update ads ([325de47](https://github.com/KhanhTQ-Organization/com.ktgame.services.ads/commit/325de47e6c2918af3800b0f15424a4f05d3df799))
+
 ## [1.0.28](https://github.com/KhanhTQ-Organization/com.ktgame.services.ads/compare/v1.0.27...v1.0.28) (2026-11-05)
 
 
