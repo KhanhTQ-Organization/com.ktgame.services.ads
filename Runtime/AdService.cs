@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using com.ktgame.ads.core;
 using com.ktgame.ads.core.extensions;
 using com.ktgame.core.di;
@@ -47,15 +48,25 @@ namespace com.ktgame.services.ads
 		public bool Initialized { get; set; }
 		public IAdAdapter Ad { private set; get; }
 		public IAdAdapter AdBackFill { private set; get; }
+		public IAdPublisherExtension PublisherExtension { private set; get; } = DefaultAdPublisherExtension.Instance;
 		public bool AdsStarted => _adsStarted;
+
+		private static IAdPublisherExtension _activeExtension;
 
 		private AdServiceSettings _settings;
 		private IAASettingSO _iaaSettingSo;
 		private bool _adsStarted;
+		private readonly HashSet<IAdAdapter> _startingOrStarted = new HashSet<IAdAdapter>();
 		private AdConsentManager _consent;
+		private bool _privacyFormOpen;
 
 		public async UniTask OnInitialize(IArchitecture architecture)
 		{
+			PublisherExtension = architecture.GetService<IAdPublisherExtension>() ?? DefaultAdPublisherExtension.Instance;
+			_activeExtension = PublisherExtension;
+			PublisherExtension.OnAdServiceInitializing(architecture, this);
+			RevenueAdSetting.SetActive(PublisherExtension.GetRevenueSetting());
+
 			_settings = AdServiceSettings.Instance;
 			_iaaSettingSo = IAASettingSO.Instance;
 #if PRODUCTION && COLLAPSIBLE
@@ -68,7 +79,7 @@ namespace com.ktgame.services.ads
 			_consent.OnConsentChanged += TryStartAds;
 			var consentTask = _consent.GatherAsync();
 
-			await UniTask.DelaySeconds(1f);
+			await UniTask.Delay(1000);
 			await SetMainAds();
 			await SetBackFillAds();
 
@@ -296,6 +307,10 @@ namespace com.ktgame.services.ads
 
 			var aoaId = GetUnitId(_iaaSettingSo.GmaIos.AoaUnitID, _settings.IOSAdmobAppOpenUnitId);
 			if (!string.IsNullOrEmpty(aoaId)) appOpenAdapter = new AdMobAppOpen(aoaId);
+
+			var aoaResumeId = GetRemoteOrLocalUnitId(AdRemoteConfigKeys.OpenAdResumeId,
+				_iaaSettingSo.GmaIos.AoaResumeUnitID, _settings.IOSAdmobAppOpenResumeUnitId);
+			if (!string.IsNullOrEmpty(aoaResumeId)) appOpenResumeAdapter = new AdMobAppOpen(aoaResumeId);
 #endif
 
 			ApplyDecorators(adapter, bannerAdapter, interstitialAdapter, interstitialImageAdapter, rewardVideoAdapter, appOpenAdapter, appOpenResumeAdapter, mRecAdapter, nativeAdapter, nativeInterAdapter, nativeCollapAdapter, isMain);
@@ -308,6 +323,9 @@ namespace com.ktgame.services.ads
 			IAppOpenAdapter appOpenResume, IMRecAdapter mrec, INativeAdapter native,
 			INativeAdapter nativeInter, INativeAdapter nativeCollap, bool isMain)
 		{
+			bool EnabledFormat(AnalyticsProvider provider, IAAFormatType format) =>
+				PublisherExtension.ShouldAttachDefaultTracker(provider, format);
+
 			if (banner != null) banner = new AutoRequestBanner(new ExponentialCooldown(_settings.MaxRetryAttemptRequest, _settings.BaseRetryDelay), banner);
 			if (inter != null) inter = new AutoRequestInterstitial(new ExponentialCooldown(_settings.MaxRetryAttemptRequest, _settings.BaseRetryDelay), inter);
 			if (interImage != null) interImage = new AutoRequestInterstitial(new ExponentialCooldown(_settings.MaxRetryAttemptRequest, _settings.BaseRetryDelay), interImage);
@@ -320,52 +338,63 @@ namespace com.ktgame.services.ads
 			if (nativeCollap != null) nativeCollap = new AutoRequestNative(new ExponentialCooldown(_settings.MaxRetryAttemptRequest, _settings.BaseRetryDelay), nativeCollap);
 
 #if FIREBASE_ANALYTICS
-			if (RevenueAdSetting.Instance.ActiveProviders.HasFlag(AnalyticsProvider.Firebase))
+			if (RevenueAdSetting.Active.ActiveProviders.HasFlag(AnalyticsProvider.Firebase))
 			{
-				if (banner != null) banner = new FirebaseAdRevenueBanner(banner);
-				if (inter != null) inter = new FirebaseAdRevenueInterstitial(inter);
-				if (interImage != null) interImage = new FirebaseAdRevenueInterstitial(interImage);
-				if (reward != null) reward = new FirebaseAdRevenueRewardVideo(reward);
-				if (appOpen != null) appOpen = new FirebaseAdRevenueAppOpen(appOpen);
-				if (appOpenResume != null) appOpenResume = new FirebaseAdRevenueAppOpen(appOpenResume);
-				if (mrec != null) mrec = new FirebaseAdRevenueMRec(mrec);
-				if (native != null) native = new FirebaseAdRevenueNative(native);
-				if (nativeInter != null) nativeInter = new FirebaseAdRevenueNative(nativeInter);
-				if (nativeCollap != null) nativeCollap = new FirebaseAdRevenueNative(nativeCollap);
+				if (banner != null && EnabledFormat(AnalyticsProvider.Firebase, IAAFormatType.Banner)) banner = new FirebaseAdRevenueBanner(banner);
+				if (inter != null && EnabledFormat(AnalyticsProvider.Firebase, IAAFormatType.Interstitial)) inter = new FirebaseAdRevenueInterstitial(inter);
+				if (interImage != null && EnabledFormat(AnalyticsProvider.Firebase, IAAFormatType.InterstitialImage)) interImage = new FirebaseAdRevenueInterstitial(interImage);
+				if (reward != null && EnabledFormat(AnalyticsProvider.Firebase, IAAFormatType.Reward)) reward = new FirebaseAdRevenueRewardVideo(reward);
+				if (appOpen != null && EnabledFormat(AnalyticsProvider.Firebase, IAAFormatType.Aoa)) appOpen = new FirebaseAdRevenueAppOpen(appOpen);
+				if (appOpenResume != null && EnabledFormat(AnalyticsProvider.Firebase, IAAFormatType.AoaResume)) appOpenResume = new FirebaseAdRevenueAppOpen(appOpenResume);
+				if (mrec != null && EnabledFormat(AnalyticsProvider.Firebase, IAAFormatType.MRec)) mrec = new FirebaseAdRevenueMRec(mrec);
+				if (native != null && EnabledFormat(AnalyticsProvider.Firebase, IAAFormatType.Native)) native = new FirebaseAdRevenueNative(native);
+				if (nativeInter != null && EnabledFormat(AnalyticsProvider.Firebase, IAAFormatType.NativeInterstitial)) nativeInter = new FirebaseAdRevenueNative(nativeInter);
+				if (nativeCollap != null && EnabledFormat(AnalyticsProvider.Firebase, IAAFormatType.NativeCollapsible)) nativeCollap = new FirebaseAdRevenueNative(nativeCollap);
 			}
 #endif
 
 #if ADJUST_ANALYTICS
-			if (RevenueAdSetting.Instance.ActiveProviders.HasFlag(AnalyticsProvider.Adjust))
+			if (RevenueAdSetting.Active.ActiveProviders.HasFlag(AnalyticsProvider.Adjust))
 			{
-				if (banner != null) banner = new AdjustAdRevenueBanner(banner);
-				if (inter != null) inter = new AdjustAdRevenueInterstitial(inter);
-				if (interImage != null) interImage = new AdjustAdRevenueInterstitial(interImage);
-				if (reward != null) reward = new AdjustAdRevenueRewardVideo(reward);
-				if (appOpen != null) appOpen = new AdjustAdRevenueAppOpen(appOpen);
-				if (appOpenResume != null) appOpenResume = new AdjustAdRevenueAppOpen(appOpenResume);
-				if (mrec != null) mrec = new AdjustAdRevenueMRec(mrec);
-				if (native != null) native = new AdjustAdRevenueNative(native);
-				if (nativeInter != null) nativeInter = new AdjustAdRevenueNative(nativeInter);
-				if (nativeCollap != null) nativeCollap = new AdjustAdRevenueNative(nativeCollap);
+				if (banner != null && EnabledFormat(AnalyticsProvider.Adjust, IAAFormatType.Banner)) banner = new AdjustAdRevenueBanner(banner);
+				if (inter != null && EnabledFormat(AnalyticsProvider.Adjust, IAAFormatType.Interstitial)) inter = new AdjustAdRevenueInterstitial(inter);
+				if (interImage != null && EnabledFormat(AnalyticsProvider.Adjust, IAAFormatType.InterstitialImage)) interImage = new AdjustAdRevenueInterstitial(interImage);
+				if (reward != null && EnabledFormat(AnalyticsProvider.Adjust, IAAFormatType.Reward)) reward = new AdjustAdRevenueRewardVideo(reward);
+				if (appOpen != null && EnabledFormat(AnalyticsProvider.Adjust, IAAFormatType.Aoa)) appOpen = new AdjustAdRevenueAppOpen(appOpen);
+				if (appOpenResume != null && EnabledFormat(AnalyticsProvider.Adjust, IAAFormatType.AoaResume)) appOpenResume = new AdjustAdRevenueAppOpen(appOpenResume);
+				if (mrec != null && EnabledFormat(AnalyticsProvider.Adjust, IAAFormatType.MRec)) mrec = new AdjustAdRevenueMRec(mrec);
+				if (native != null && EnabledFormat(AnalyticsProvider.Adjust, IAAFormatType.Native)) native = new AdjustAdRevenueNative(native);
+				if (nativeInter != null && EnabledFormat(AnalyticsProvider.Adjust, IAAFormatType.NativeInterstitial)) nativeInter = new AdjustAdRevenueNative(nativeInter);
+				if (nativeCollap != null && EnabledFormat(AnalyticsProvider.Adjust, IAAFormatType.NativeCollapsible)) nativeCollap = new AdjustAdRevenueNative(nativeCollap);
 			}
 #endif
 
 #if APPSFLYER_ANALYTICS
-			if (RevenueAdSetting.Instance.ActiveProviders.HasFlag(AnalyticsProvider.AppsFlyer))
+			if (RevenueAdSetting.Active.ActiveProviders.HasFlag(AnalyticsProvider.AppsFlyer))
 			{
-				if (banner != null) banner = new AppsFlyerAdRevenueBanner(banner);
-				if (inter != null) inter = new AppsFlyerAdRevenueInterstitial(inter);
-				if (interImage != null) interImage = new AppsFlyerAdRevenueInterstitial(interImage);
-				if (reward != null) reward = new AppsFlyerAdRevenueRewardsVideo(reward);
-				if (appOpen != null) appOpen = new AppsFlyerAdRevenueAppOpen(appOpen);
-				if (appOpenResume != null) appOpenResume = new AppsFlyerAdRevenueAppOpen(appOpenResume);
-				if (mrec != null) mrec = new AppsFlyerAdRevenueMRec(mrec);
-				if (native != null) native = new AppsFlyerAdRevenueNative(native);
-				if (nativeInter != null) nativeInter = new AppsFlyerAdRevenueNative(nativeInter);
-				if (nativeCollap != null) nativeCollap = new AppsFlyerAdRevenueNative(nativeCollap);
+				if (banner != null && EnabledFormat(AnalyticsProvider.AppsFlyer, IAAFormatType.Banner)) banner = new AppsFlyerAdRevenueBanner(banner);
+				if (inter != null && EnabledFormat(AnalyticsProvider.AppsFlyer, IAAFormatType.Interstitial)) inter = new AppsFlyerAdRevenueInterstitial(inter);
+				if (interImage != null && EnabledFormat(AnalyticsProvider.AppsFlyer, IAAFormatType.InterstitialImage)) interImage = new AppsFlyerAdRevenueInterstitial(interImage);
+				if (reward != null && EnabledFormat(AnalyticsProvider.AppsFlyer, IAAFormatType.Reward)) reward = new AppsFlyerAdRevenueRewardsVideo(reward);
+				if (appOpen != null && EnabledFormat(AnalyticsProvider.AppsFlyer, IAAFormatType.Aoa)) appOpen = new AppsFlyerAdRevenueAppOpen(appOpen);
+				if (appOpenResume != null && EnabledFormat(AnalyticsProvider.AppsFlyer, IAAFormatType.AoaResume)) appOpenResume = new AppsFlyerAdRevenueAppOpen(appOpenResume);
+				if (mrec != null && EnabledFormat(AnalyticsProvider.AppsFlyer, IAAFormatType.MRec)) mrec = new AppsFlyerAdRevenueMRec(mrec);
+				if (native != null && EnabledFormat(AnalyticsProvider.AppsFlyer, IAAFormatType.Native)) native = new AppsFlyerAdRevenueNative(native);
+				if (nativeInter != null && EnabledFormat(AnalyticsProvider.AppsFlyer, IAAFormatType.NativeInterstitial)) nativeInter = new AppsFlyerAdRevenueNative(nativeInter);
+				if (nativeCollap != null && EnabledFormat(AnalyticsProvider.AppsFlyer, IAAFormatType.NativeCollapsible)) nativeCollap = new AppsFlyerAdRevenueNative(nativeCollap);
 			}
 #endif
+
+			if (banner != null) banner = PublisherExtension.DecorateBanner(banner);
+			if (inter != null) inter = PublisherExtension.DecorateInterstitial(inter, false);
+			if (interImage != null) interImage = PublisherExtension.DecorateInterstitial(interImage, true);
+			if (reward != null) reward = PublisherExtension.DecorateRewardVideo(reward);
+			if (appOpen != null) appOpen = PublisherExtension.DecorateAppOpen(appOpen, false);
+			if (appOpenResume != null) appOpenResume = PublisherExtension.DecorateAppOpen(appOpenResume, true);
+			if (mrec != null) mrec = PublisherExtension.DecorateMRec(mrec);
+			if (native != null) native = PublisherExtension.DecorateNative(native, IAAFormatType.Native);
+			if (nativeInter != null) nativeInter = PublisherExtension.DecorateNative(nativeInter, IAAFormatType.NativeInterstitial);
+			if (nativeCollap != null) nativeCollap = PublisherExtension.DecorateNative(nativeCollap, IAAFormatType.NativeCollapsible);
 
 			if (banner != null) adapter.SetBanner(banner);
 			if (inter != null) adapter.SetInterstitial(inter);
@@ -410,7 +439,7 @@ namespace com.ktgame.services.ads
 
 		private void TryStartAds()
 		{
-			if (_adsStarted || !Initialized)
+			if (!Initialized)
 			{
 				return;
 			}
@@ -421,51 +450,77 @@ namespace com.ktgame.services.ads
 				return;
 			}
 
-			_adsStarted = true;
-			Debug.Log($"{LogTag} Consent OK -> starting ad SDKs (main: {_iaaSettingSo.MainMediation}, backfill: {_iaaSettingSo.BackfillMediation}).");
-
 			StartAdapter(Ad);
-			if (AdBackFill != null && !ReferenceEquals(AdBackFill, Ad))
+			StartAdapter(AdBackFill);
+		}
+
+		private void StartAdapter(IAdAdapter adapter)
+		{
+			if (adapter != null && _startingOrStarted.Add(adapter))
+				StartAdapterAsync(adapter).Forget();
+		}
+
+		private async UniTask StartAdapterAsync(IAdAdapter adapter)
+		{
+			var cancellation = this.GetCancellationTokenOnDestroy();
+			bool started = false;
+			try
 			{
-				StartAdapter(AdBackFill);
+				var delaySeconds = Mathf.Clamp(_settings.BaseRetryDelay, 1, 60);
+				for (int attempt = 0; CanRequestAds && (adapter == Ad || adapter == AdBackFill); attempt++)
+				{
+					var result = new UniTaskCompletionSource<bool>();
+					try { adapter.Initialize(ok => result.TrySetResult(ok)); }
+					catch (Exception e)
+					{
+						Debug.LogException(e);
+						result.TrySetResult(false);
+					}
+					bool initialized = await result.Task.AttachExternalCancellation(cancellation);
+					await UniTask.SwitchToMainThread(cancellation);
+					if (adapter != Ad && adapter != AdBackFill) return;
+					if (initialized && CanRequestAds)
+					{
+						started = true;
+						if (!(adapter is NullAdAdapter) || (Ad is NullAdAdapter && AdBackFill is NullAdAdapter))
+							_adsStarted = true;
+						LoadAds(adapter);
+						return;
+					}
+					if (!CanRequestAds || attempt >= _settings.MaxRetryAttemptRequest) return;
+					await UniTask.Delay(TimeSpan.FromSeconds(delaySeconds), DelayType.Realtime, cancellationToken: cancellation);
+					delaySeconds = Math.Min(delaySeconds * 2, 60);
+				}
+			}
+			finally
+			{
+				if (!started) _startingOrStarted.Remove(adapter);
 			}
 		}
 
-		private static void StartAdapter(IAdAdapter adapter)
+		private static void LoadAds(IAdAdapter adapter)
 		{
-			if (adapter == null)
-			{
-				return;
-			}
-
-			adapter.Initialize(isInitialized =>
-			{
-				if (!isInitialized)
-				{
-					return;
-				}
-				
-				adapter.Banner?.Load();
-				adapter.Interstitial?.Load();
-				adapter.InterstitialImage?.Load();
-				adapter.RewardVideo?.Load();
-				adapter.AppOpen?.Load();
-				adapter.AppOpenResume?.Load();
-				adapter.MRec?.Load();
-				adapter.Native?.Load();
-				adapter.NativeInter?.Load();
-				adapter.NativeCollapsible?.Load();
-			});
+			adapter.Banner?.Load();
+			adapter.Interstitial?.Load();
+			adapter.InterstitialImage?.Load();
+			adapter.RewardVideo?.Load();
+			adapter.AppOpen?.Load();
+			adapter.AppOpenResume?.Load();
+			adapter.MRec?.Load();
+			adapter.Native?.Load();
+			adapter.NativeInter?.Load();
+			adapter.NativeCollapsible?.Load();
 		}
 
 		private void OnApplicationPause(bool paused)
 		{
-			if (paused || _adsStarted || !Initialized || _consent == null || _consent.InProgress)
+			if (paused || !Initialized || IsConsentBusy)
 			{
 				return;
 			}
 
-			RetryConsentAsync().Forget();
+			if (CanRequestAds) TryStartAds();
+			else RetryConsentAsync().Forget();
 		}
 
 		private async UniTaskVoid RetryConsentAsync()
@@ -478,6 +533,7 @@ namespace com.ktgame.services.ads
 
 		#region Consent (delegated to AdConsentManager)
 
+		public bool IsConsentBusy => _privacyFormOpen || _consent == null || _consent.InProgress;
 		public bool CanRequestAds => _consent != null && _consent.CanRequestAds;
 
 		public bool IsPrivacyOptionsRequired => _consent != null && _consent.IsPrivacyOptionsRequired;
@@ -490,7 +546,20 @@ namespace com.ktgame.services.ads
 				return;
 			}
 
-			_consent.ShowPrivacyOptionsForm(onComplete);
+			_privacyFormOpen = true;
+			try
+			{
+				_consent.ShowPrivacyOptionsForm(error =>
+				{
+					_privacyFormOpen = false;
+					onComplete?.Invoke(error);
+				});
+			}
+			catch
+			{
+				_privacyFormOpen = false;
+				throw;
+			}
 		}
 
 		public void ResetConsentForDebug()
@@ -503,6 +572,26 @@ namespace com.ktgame.services.ads
 		public void SetPause(bool pause)
 		{
 			Ad?.SetPause(pause);
+		}
+
+		public void TrackRewardedOffer(AdPlacement placement)
+		{
+			if (placement == null || string.IsNullOrEmpty(placement.Location))
+			{
+				return;
+			}
+
+			PublisherExtension?.TrackRewardedOffer(placement);
+		}
+
+		internal static void TrackOffer(AdPlacement placement)
+		{
+			if (placement == null || string.IsNullOrEmpty(placement.Location))
+			{
+				return;
+			}
+
+			_activeExtension?.TrackRewardedOffer(placement);
 		}
 	}
 }

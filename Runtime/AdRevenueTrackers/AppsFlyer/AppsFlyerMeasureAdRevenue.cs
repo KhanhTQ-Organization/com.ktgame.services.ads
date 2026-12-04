@@ -9,9 +9,9 @@ using AppsFlyerSDK;
 
 namespace com.ktgame.services.ads.appsflyer_ad_revenue
 {
-	internal static class AppsFlyerMeasureAdRevenue
+	public static class AppsFlyerMeasureAdRevenue
 	{
-		internal static void LogAdRevenueEvent(ImpressionData impressionData)
+		public static void LogAdRevenueEvent(ImpressionData impressionData, string adType = null, bool includePlacement = true)
 		{
 #if APPSFLYER_ANALYTICS
 			try
@@ -19,9 +19,10 @@ namespace com.ktgame.services.ads.appsflyer_ad_revenue
 				var additionalParams = new Dictionary<string, string>
 				{
 					{ AdRevenueScheme.AD_UNIT, impressionData.AdUnit ?? "unknown" },
-					{ AdRevenueScheme.AD_TYPE, impressionData.AdPlatform.ToString() },
-					{ AdRevenueScheme.PLACEMENT, impressionData.AdPlacement ?? "unknown" }
+					{ AdRevenueScheme.AD_TYPE, adType ?? impressionData.AdPlatform.ToString() }
 				};
+
+				if (includePlacement) additionalParams[AdRevenueScheme.PLACEMENT] = impressionData.AdPlacement ?? "unknown";
 
 				var revenueData = new AFAdRevenueData(
 					impressionData.AdNetwork,
@@ -39,7 +40,7 @@ namespace com.ktgame.services.ads.appsflyer_ad_revenue
 #endif
 		}
 
-		internal static void SendAdEvent(string eventName, Dictionary<string, string> additionalParams)
+		public static void SendAdEvent(string eventName, Dictionary<string, string> additionalParams)
 		{
 #if APPSFLYER_ANALYTICS
 			if (!string.IsNullOrEmpty(eventName))

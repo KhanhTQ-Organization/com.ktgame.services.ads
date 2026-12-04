@@ -1,15 +1,14 @@
 using System;
-using System.Collections.Generic;
 
 #if APPSFLYER_ANALYTICS
 using AppsFlyerSDK;
 #endif
 
 using com.ktgame.ads.core;
-using UnityEngine;
 
 namespace com.ktgame.ads.max_applovin
 {
+    // Adapter mỏng: chỉ chuyển callback MAX -> event. Logic chống trùng reward / reward về muộn do AdManager xử lý.
     public class MaxApplovinRewardVideo : IRewardVideoAdapter
     {
         protected string UnitId { private set; get; }
@@ -48,14 +47,10 @@ namespace com.ktgame.ads.max_applovin
         public void Load()
         {
 #if MAX_APPLOVIN
-			if (MaxSdk.IsInitialized())
-			{
-				if (!IsReady)
-				{
-					 MaxSdk.LoadRewardedAd(UnitId);
-
-				}
-			}
+            if (MaxSdk.IsInitialized() && !IsReady)
+            {
+                MaxSdk.LoadRewardedAd(UnitId);
+            }
 #endif
         }
 
@@ -63,75 +58,79 @@ namespace com.ktgame.ads.max_applovin
         {
             AdPlacement = adPlacement;
 #if MAX_APPLOVIN
-            MaxSdk.ShowRewardedAd(UnitId, AdPlacement.Location);
+            if (!IsReady)
+            {
+                OnShowFailed?.Invoke(new AdError(adPlacement, AdErrorCode.NoAdToShow, "Rewarded ad is not ready."));
+                return;
+            }
+            MaxSdk.ShowRewardedAd(UnitId, adPlacement?.Location);
 #endif
         }
-        
-#if MAX_APPLOVIN
-        private void RevenuePaidHandler(string adUnitId, MaxSdkBase.AdInfo adInfo)
-        {
-			if (adUnitId != UnitId) return;
-            var impressionData = adInfo.ToImpressionData(AdFormat.RewardedVideo);
-            OnPaid?.Invoke(impressionData);
-            OnImpressionSuccess?.Invoke(impressionData);
-        }
 
+#if MAX_APPLOVIN
         private void LoadSucceededHandler(string adUnitId, MaxSdkBase.AdInfo adInfo)
         {
-			if (adUnitId != UnitId) return;
+            if (adUnitId != UnitId) return;
             OnLoadSucceeded?.Invoke();
         }
 
         private void LoadFailedHandler(string adUnitId, MaxSdkBase.ErrorInfo errorInfo)
         {
-			if (adUnitId != UnitId) return;
-            var adError = errorInfo.Code.ToErrorCode(AdPlacement);
-            OnLoadFailed?.Invoke(adError);
+            if (adUnitId != UnitId) return;
+            OnLoadFailed?.Invoke(errorInfo.Code.ToErrorCode(AdPlacement));
         }
 
         private void ShowFailedHandler(string adUnitId, MaxSdkBase.ErrorInfo errorInfo, MaxSdkBase.AdInfo adInfo)
         {
-			if (adUnitId != UnitId) return;
-            var adError = errorInfo.Code.ToErrorCode(AdPlacement);
-            OnShowFailed?.Invoke(adError);
+            if (adUnitId != UnitId) return;
+            OnShowFailed?.Invoke(errorInfo.Code.ToErrorCode(AdPlacement));
         }
 
         private void ShowSucceededHandler(string adUnitId, MaxSdkBase.AdInfo adInfo)
         {
-			if (adUnitId != UnitId) return;
+            if (adUnitId != UnitId) return;
             OnVideoOpened?.Invoke();
         }
 
         private void ClickedHandler(string adUnitId, MaxSdkBase.AdInfo adInfo)
         {
-			if (adUnitId != UnitId) return;
+            if (adUnitId != UnitId) return;
             OnVideoClicked?.Invoke();
         }
 
         private void ClosedHandler(string adUnitId, MaxSdkBase.AdInfo adInfo)
         {
-			if (adUnitId != UnitId) return;
+            if (adUnitId != UnitId) return;
             OnVideoClosed?.Invoke();
         }
 
         private void ReceivedRewardHandler(string adUnitId, MaxSdkBase.Reward reward, MaxSdkBase.AdInfo adInfo)
         {
-			if (adUnitId != UnitId) return;
+            if (adUnitId != UnitId) return;
             OnRewarded?.Invoke(AdPlacement);
         }
+
+        private void RevenuePaidHandler(string adUnitId, MaxSdkBase.AdInfo adInfo)
+        {
+            if (adUnitId != UnitId) return;
+            var impressionData = adInfo.ToImpressionData(AdFormat.RewardedVideo, AdPlacement?.Location);
+            OnPaid?.Invoke(impressionData);
+            OnImpressionSuccess?.Invoke(impressionData);
+        }
 #endif
-		public void Dispose()
-		{
+
+        public void Dispose()
+        {
 #if MAX_APPLOVIN
-			MaxSdkCallbacks.Rewarded.OnAdLoadedEvent -= LoadSucceededHandler;
-			MaxSdkCallbacks.Rewarded.OnAdLoadFailedEvent -= LoadFailedHandler;
-			MaxSdkCallbacks.Rewarded.OnAdDisplayFailedEvent -= ShowFailedHandler;
-			MaxSdkCallbacks.Rewarded.OnAdDisplayedEvent -= ShowSucceededHandler;
-			MaxSdkCallbacks.Rewarded.OnAdClickedEvent -= ClickedHandler;
-			MaxSdkCallbacks.Rewarded.OnAdHiddenEvent -= ClosedHandler;
-			MaxSdkCallbacks.Rewarded.OnAdReceivedRewardEvent -= ReceivedRewardHandler;
-			MaxSdkCallbacks.Rewarded.OnAdRevenuePaidEvent -= RevenuePaidHandler;
+            MaxSdkCallbacks.Rewarded.OnAdLoadedEvent -= LoadSucceededHandler;
+            MaxSdkCallbacks.Rewarded.OnAdLoadFailedEvent -= LoadFailedHandler;
+            MaxSdkCallbacks.Rewarded.OnAdDisplayFailedEvent -= ShowFailedHandler;
+            MaxSdkCallbacks.Rewarded.OnAdDisplayedEvent -= ShowSucceededHandler;
+            MaxSdkCallbacks.Rewarded.OnAdClickedEvent -= ClickedHandler;
+            MaxSdkCallbacks.Rewarded.OnAdHiddenEvent -= ClosedHandler;
+            MaxSdkCallbacks.Rewarded.OnAdReceivedRewardEvent -= ReceivedRewardHandler;
+            MaxSdkCallbacks.Rewarded.OnAdRevenuePaidEvent -= RevenuePaidHandler;
 #endif
-		}
+        }
     }
 }

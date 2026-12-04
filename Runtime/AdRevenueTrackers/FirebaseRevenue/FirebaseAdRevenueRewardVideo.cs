@@ -10,7 +10,7 @@ namespace com.ktgame.services.ads.firebase_ad_revenue
 
 		public FirebaseAdRevenueRewardVideo(IRewardVideoAdapter adapter) : base(adapter)
 		{
-			_rewardVideoConfig = RevenueAdSetting.Instance.GetRewardVideo(AnalyticsProvider.Firebase);
+			_rewardVideoConfig = RevenueAdSetting.Current.GetRewardVideo(AnalyticsProvider.Firebase);
 		}
 
 		protected override void ImpressionSuccessHandler(ImpressionData impressionData)
@@ -87,5 +87,12 @@ namespace com.ktgame.services.ads.firebase_ad_revenue
 					});
 			}
 		}
+
+		protected override void VideoClickHandler()
+		{
+			base.VideoClickHandler();
+			FirebaseMeasureAdRevenue.SendAdEvent(_rewardVideoConfig?.EventClicked, null);
+		}
+
 	}
 }

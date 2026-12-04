@@ -42,6 +42,7 @@ namespace com.ktgame.ads.admob
 				if (initStatus == null)
 				{
 					Debug.LogError("Google Mobile Ads initialization failed.");
+					onComplete?.Invoke(false);
 					return;
 				}
 				var adapterStatusMap = initStatus.getAdapterStatusMap();

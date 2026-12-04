@@ -1,3 +1,4 @@
+using com.ktgame.core;
 using com.ktgame.ads.core;
 
 namespace com.ktgame.services.ads.appsflyer_ad_revenue
@@ -8,7 +9,7 @@ namespace com.ktgame.services.ads.appsflyer_ad_revenue
 
 		public AppsFlyerAdRevenueNative(INativeAdapter adapter) : base(adapter)
 		{
-			_settings = RevenueAdSetting.Instance;
+			_settings = RevenueAdSetting.Current;
 		}
         
 		protected override void ImpressionSuccessHandler(ImpressionData impressionData)
@@ -20,6 +21,8 @@ namespace com.ktgame.services.ads.appsflyer_ad_revenue
 		protected override void LoadSucceededHandler(AdPlacement AdPlacement)
 		{
 			base.LoadSucceededHandler(AdPlacement);
+			AppsFlyerMeasureAdRevenue.SendAdEvent(_settings.GetNative(AnalyticsProvider.AppsFlyer)?.EventLoadSucceeded, null);
 		}
+
 	}
 }

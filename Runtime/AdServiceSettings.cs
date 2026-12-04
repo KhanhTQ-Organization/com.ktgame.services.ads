@@ -84,6 +84,8 @@ namespace com.ktgame.services.ads
 
 		[HideInInspector, SerializeField] [TabGroup("Admob")] private string _iOSAdmobAppOpenUnitId;
 
+		[HideInInspector, SerializeField] [TabGroup("Admob")] private string _iOSAdmobAppOpenResumeUnitId;
+
 		[HideInInspector, SerializeField] [TabGroup("Admob")] private string _iOSAdmobNativeUnitId;
 
 		[HideInInspector, SerializeField] [TabGroup("Admob")] private string _iOSAdmobRewardedVideoUnitId;
@@ -160,6 +162,7 @@ namespace com.ktgame.services.ads
 		public string AndroidAdmobNativeCollapsibleUnitId => _androidAdmobNativeCollapsibleUnitId;
 		public string IOSAdmobAppKey => _iOSAdmobAppKey;
 		public string IOSAdmobAppOpenUnitId => _iOSAdmobAppOpenUnitId;
+		public string IOSAdmobAppOpenResumeUnitId => _iOSAdmobAppOpenResumeUnitId;
 
 		public string IOSAdmobNativeUnitId => _iOSAdmobNativeUnitId;
 

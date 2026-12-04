@@ -8,7 +8,6 @@ using AppsFlyerSDK;
 using com.ktgame.ads.core;
 using com.ktgame.services.ads;
 using Cysharp.Threading.Tasks;
-using DG.Tweening;
 
 #if ADMOB
 using GoogleMobileAds.Api;

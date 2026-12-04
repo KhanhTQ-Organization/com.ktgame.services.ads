@@ -7,9 +7,9 @@ using AdjustSdk;
 
 namespace com.ktgame.services.ads.adjust_ad_revenue
 {
-	internal static class AdjustMeasureAdRevenue
+	public static class AdjustMeasureAdRevenue
 	{
-		internal static void LogAdRevenueEvent(ImpressionData impressionData)
+		public static void LogAdRevenueEvent(ImpressionData impressionData)
 		{
 #if ADJUST_ANALYTICS
             var adRevenue = new AdjustAdRevenue(ToAdRevenueSource(impressionData.AdPlatform));

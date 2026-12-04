@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace com.ktgame.ads.max_applovin
 {
-    public class MaxApplovinMRec : IMRecAdapter
+    public class MaxApplovinMRec : IMRecAdapter, IAdRefreshControl
     {
         protected string UnitId { private set; get; }
         
@@ -35,6 +35,26 @@ namespace com.ktgame.ads.max_applovin
         
         private bool _created;
 
+        private bool? autoRefresh;
+
+        public void SetAutoRefresh(bool enabled)
+        {
+            autoRefresh = enabled;
+#if MAX_APPLOVIN
+            if (!_created) return;
+            if (enabled) MaxSdk.StartMRecAutoRefresh(UnitId);
+            else MaxSdk.StopMRecAutoRefresh(UnitId);
+#endif
+        }
+
+        public void Refresh()
+        {
+#if MAX_APPLOVIN
+            if (_created) MaxSdk.LoadMRec(UnitId);
+            else Load();
+#endif
+        }
+
         public void Load()
         {
 #if MAX_APPLOVIN
@@ -43,6 +63,7 @@ namespace com.ktgame.ads.max_applovin
                 MaxSdk.CreateMRec(UnitId, AdPosition.ToMaxApplovinAdViewPosition());
                 MaxSdk.SetMRecPlacement(UnitId, AdPlacement.Location);
                 _created = true;
+                if (autoRefresh.HasValue) SetAutoRefresh(autoRefresh.Value);
                 return;
             }
 

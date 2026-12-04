@@ -10,7 +10,7 @@ namespace com.ktgame.services.ads.firebase_ad_revenue
 
 		public FirebaseAdRevenueInterstitial(IInterstitialAdapter adapter) : base(adapter)
 		{
-			_interstitialConfig = RevenueAdSetting.Instance.GetInterstitial(AnalyticsProvider.Firebase);
+			_interstitialConfig = RevenueAdSetting.Current.GetInterstitial(AnalyticsProvider.Firebase);
 		}
 
 		protected override void ImpressionSuccessHandler(ImpressionData impressionData)
@@ -81,5 +81,12 @@ namespace com.ktgame.services.ads.firebase_ad_revenue
 					});
 			}
 		}
+
+		protected override void ClosedHandler()
+		{
+			base.ClosedHandler();
+			FirebaseMeasureAdRevenue.SendAdEvent(_interstitialConfig?.EventClosed, null);
+		}
+
 	}
 }

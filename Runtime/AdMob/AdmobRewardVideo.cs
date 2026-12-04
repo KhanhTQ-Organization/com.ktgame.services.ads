@@ -119,7 +119,7 @@ namespace com.ktgame.ads.admob
 			}
 
 #if ADMOB
-			RewardedAd.Show(OnShowRewarded);
+			RewardedAd.Show(_ => OnRewarded?.Invoke(adPlacement));
 #endif
 		}
 

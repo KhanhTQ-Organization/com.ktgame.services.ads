@@ -30,9 +30,11 @@ namespace com.ktgame.ads.admob
 #endif
         
 #if ADMOB
-        public bool IsReady => AppOpenAd != null;
+        private double _loadedAt;
+        public bool IsReady => AppOpenAd != null && AppOpenAd.CanShowAd()
+            && Time.realtimeSinceStartupAsDouble - _loadedAt < TimeSpan.FromHours(4).TotalSeconds;
 #else
-        public bool IsReady => true;
+        public bool IsReady => false;
 #endif
         
         public AdMobAppOpen(string unitId)
@@ -61,6 +63,12 @@ namespace com.ktgame.ads.admob
                     OnLoadFailed?.Invoke(adError);
                     return;
                 }
+                if (ad == null)
+                {
+                    OnLoadFailed?.Invoke(new AdError(AdPlacement, AdErrorCode.NoFill, "Empty App Open response."));
+                    return;
+                }
+                _loadedAt = Time.realtimeSinceStartupAsDouble;
                 Dispose();
                 AppOpenAd = ad;
                 OnLoadSucceeded?.Invoke();

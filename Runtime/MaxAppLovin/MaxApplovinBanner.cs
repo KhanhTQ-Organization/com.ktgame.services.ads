@@ -4,7 +4,7 @@ using com.ktgame.ads.core;
 
 namespace com.ktgame.ads.max_applovin
 {
-    public class MaxApplovinBanner : IBannerAdapter
+    public class MaxApplovinBanner : IBannerAdapter, IAdRefreshControl
     {
         protected string UnitId { private set; get; }
         public event Action<AdError> OnLoadFailed;
@@ -31,6 +31,26 @@ namespace com.ktgame.ads.max_applovin
         private bool _created;
         private bool _lastLoadFailed;
 
+        private bool? autoRefresh;
+
+        public void SetAutoRefresh(bool enabled)
+        {
+            autoRefresh = enabled;
+#if MAX_APPLOVIN
+            if (!_created) return;
+            if (enabled) MaxSdk.StartBannerAutoRefresh(UnitId);
+            else MaxSdk.StopBannerAutoRefresh(UnitId);
+#endif
+        }
+
+        public void Refresh()
+        {
+#if MAX_APPLOVIN
+            if (_created) MaxSdk.LoadBanner(UnitId);
+            else Load();
+#endif
+        }
+
         public void Load()
         {
 #if MAX_APPLOVIN
@@ -40,6 +60,7 @@ namespace com.ktgame.ads.max_applovin
                 MaxSdk.SetBannerBackgroundColor(UnitId, Color.black);
                 MaxSdk.SetBannerPlacement(UnitId, AdPlacement.Location);
                 _created = true;
+                if (autoRefresh.HasValue) SetAutoRefresh(autoRefresh.Value);
                 return;
             }
 

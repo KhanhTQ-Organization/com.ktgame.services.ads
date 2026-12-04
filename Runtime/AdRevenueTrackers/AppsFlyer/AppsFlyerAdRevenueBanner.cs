@@ -11,7 +11,7 @@ namespace com.ktgame.services.ads.appsflyer_ad_revenue
 		public AppsFlyerAdRevenueBanner(IBannerAdapter adapter)
 			: base(adapter)
 		{
-			_bannerConfig = RevenueAdSetting.Instance.GetBanner(AnalyticsProvider.AppsFlyer);
+			_bannerConfig = RevenueAdSetting.Current.GetBanner(AnalyticsProvider.AppsFlyer);
 		}
 
 		protected override void ImpressionSuccessHandler(ImpressionData impressionData)
@@ -38,5 +38,12 @@ namespace com.ktgame.services.ads.appsflyer_ad_revenue
 					});
 			}
 		}
+
+		protected override void LoadSucceededHandler(AdPlacement placement)
+		{
+			base.LoadSucceededHandler(placement);
+			AppsFlyerMeasureAdRevenue.SendAdEvent(_bannerConfig?.EventLoadSucceeded, null);
+		}
+
 	}
 }

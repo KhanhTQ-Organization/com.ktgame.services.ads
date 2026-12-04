@@ -24,7 +24,7 @@ namespace com.ktgame.services.ads.editor
 				EditorUtility.SetDirty(instance);
 			}
 			
-			var instanceRevenue = RevenueAdSetting.Instance;
+			var instanceRevenue = RevenueAdSetting.Active;
 			if (instanceRevenue != null)
 			{
 				EditorUtility.SetDirty(instanceRevenue);
@@ -34,7 +34,7 @@ namespace com.ktgame.services.ads.editor
 		public void BuildMenu(OdinMenuTree tree)
 		{
 			tree.Add("In App Ads", new IAAEditor(KTWindow.Setting, IAASettingSO.Instance), SdfIconType.BadgeAdFill);
-			tree.Add("Analytics SDK", new RevenueEditor(KTWindow.Setting, RevenueAdSetting.Instance), KTEditor.GetIconComponent("analytic"));
+			tree.Add("Analytics SDK", new RevenueEditor(KTWindow.Setting), KTEditor.GetIconComponent("analytic"));
 		}
 	}
 }

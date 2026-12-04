@@ -9,12 +9,12 @@ namespace com.ktgame.ads.admob
 		{
 			return admobError.GetCode() switch
 			{
-				0 => new AdError(placement, AdErrorCode.NoFill, "No ads are currently eligible for your device."),
-				1 => new AdError(placement, AdErrorCode.InvalidRequest, "The ad request was invalid. Please check your ad unit ID or configuration."),
-				2 => new AdError(placement, AdErrorCode.Unexpected, "An unexpected error occurred while loading the ad."),
-				3 => new AdError(placement, AdErrorCode.Timeout, "Ad loading timed out. Please try again."),
-				8 => new AdError(placement, AdErrorCode.ShowError, "An error occurred while trying to show the ad."),
-				_ => new AdError(placement, AdErrorCode.Unexpected, $"Unhandled error code: {admobError.GetCode()}")
+				0 => new AdError(placement, AdErrorCode.NoFill, "No ads are currently eligible for your device.", admobError.GetCode().ToString()),
+				1 => new AdError(placement, AdErrorCode.InvalidRequest, "The ad request was invalid. Please check your ad unit ID or configuration.", admobError.GetCode().ToString()),
+				2 => new AdError(placement, AdErrorCode.Unexpected, "An unexpected error occurred while loading the ad.", admobError.GetCode().ToString()),
+				3 => new AdError(placement, AdErrorCode.Timeout, "Ad loading timed out. Please try again.", admobError.GetCode().ToString()),
+				8 => new AdError(placement, AdErrorCode.ShowError, "An error occurred while trying to show the ad.", admobError.GetCode().ToString()),
+				_ => new AdError(placement, AdErrorCode.Unexpected, $"Unhandled error code: {admobError.GetCode()}", admobError.GetCode().ToString())
 			};
 		}
 		

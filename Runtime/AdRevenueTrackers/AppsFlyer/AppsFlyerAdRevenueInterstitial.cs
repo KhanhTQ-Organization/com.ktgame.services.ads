@@ -10,7 +10,7 @@ namespace com.ktgame.services.ads.appsflyer_ad_revenue
 
 		public AppsFlyerAdRevenueInterstitial(IInterstitialAdapter adapter) : base(adapter)
 		{
-			_interstitialConfig = RevenueAdSetting.Instance.GetInterstitial(AnalyticsProvider.AppsFlyer);
+			_interstitialConfig = RevenueAdSetting.Current.GetInterstitial(AnalyticsProvider.AppsFlyer);
 		}
 
 		protected override void AdRevenuePaidHandler(ImpressionData impressionData)
@@ -80,5 +80,12 @@ namespace com.ktgame.services.ads.appsflyer_ad_revenue
 					});
 			}
 		}
+
+		protected override void ClosedHandler()
+		{
+			base.ClosedHandler();
+			AppsFlyerMeasureAdRevenue.SendAdEvent(_interstitialConfig?.EventClosed, null);
+		}
+
 	}
 }

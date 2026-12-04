@@ -15,7 +15,7 @@ namespace com.ktgame.services.ads.editor
         [MenuItem("Ktgame/Services/Settings/Revenue")]
         private static void SelectionSettingsTrackingFirebase()
         {
-            Selection.activeObject = RevenueAdSetting.Instance;
+            Selection.activeObject = RevenueAdSetting.Active;
         }
         
         [Title("Build Setting", Bold = true, HorizontalLine = true)]

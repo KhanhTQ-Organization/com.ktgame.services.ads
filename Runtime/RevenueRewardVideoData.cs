@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using Sirenix.OdinInspector;
 
 namespace com.ktgame.services.ads
 {
@@ -14,6 +15,15 @@ namespace com.ktgame.services.ads
 		[SerializeField] private string _eventVideoClosed;
 		[SerializeField] private string _eventRewarded;
 		
+		[ShowIf("@((com.ktgame.services.ads.RevenueAdSetting)$property.Tree.WeakTargets[0]).UseExtendedLifecycleEvents"), SerializeField] private string _eventOffer;
+		[ShowIf("@((com.ktgame.services.ads.RevenueAdSetting)$property.Tree.WeakTargets[0]).UseExtendedLifecycleEvents"), SerializeField] private string _eventCallShow;
+		[ShowIf("@((com.ktgame.services.ads.RevenueAdSetting)$property.Tree.WeakTargets[0]).UseExtendedLifecycleEvents"), SerializeField] private string _eventAvailable;
+		[ShowIf("@((com.ktgame.services.ads.RevenueAdSetting)$property.Tree.WeakTargets[0]).UseExtendedLifecycleEvents"), SerializeField] private string _eventCompleted;
+
+		public string EventOffer => _eventOffer;
+		public string EventCallShow => _eventCallShow;
+		public string EventAvailable => _eventAvailable;
+		public string EventCompleted => _eventCompleted;
 		public string EventLoadFailed => _eventLoadFailed;
 		public string EventLoadSucceeded => _eventLoadSucceeded;
 		public string EventShowFailed => _eventShowFailed;

@@ -15,12 +15,14 @@ namespace com.ktgame.services.ads
 
 		[ShowIf("@Formats.HasFlag(IAAFormatType.Banner)")] public RevenueBannerData Banner;
 
-		[ShowIf("@Formats.HasFlag(IAAFormatType.Interstitial)")] public RevenueInterstitialData Interstitial;
+		[ShowIf(nameof(HasInterstitial))] public RevenueInterstitialData Interstitial;
 
 		[ShowIf("@Formats.HasFlag(IAAFormatType.Reward)")] public RevenueRewardVideoData RewardVideo;
 
 		[ShowIf("@Formats.HasFlag(IAAFormatType.Aoa)")] public RevenueAppOpenData AppOpen;
 
 		[ShowIf("@Formats.HasFlag(IAAFormatType.Native)")] public RevenueNativeData Native;
+		
+		private bool HasInterstitial => (Formats & (IAAFormatType.Interstitial | IAAFormatType.InterstitialImage)) != 0;
 	}
 }

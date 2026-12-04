@@ -10,7 +10,7 @@ namespace com.ktgame.services.ads.appsflyer_ad_revenue
 
 		public AppsFlyerAdRevenueRewardsVideo(IRewardVideoAdapter adapter) : base(adapter)
 		{
-			_rewardVideoConfig = RevenueAdSetting.Instance.GetRewardVideo(AnalyticsProvider.AppsFlyer);
+			_rewardVideoConfig = RevenueAdSetting.Current.GetRewardVideo(AnalyticsProvider.AppsFlyer);
 		}
 
 		protected override void ImpressionSuccessHandler(ImpressionData impressionData)
@@ -96,5 +96,12 @@ namespace com.ktgame.services.ads.appsflyer_ad_revenue
 					});
 			}
 		}
+
+		protected override void VideoClickHandler()
+		{
+			base.VideoClickHandler();
+			AppsFlyerMeasureAdRevenue.SendAdEvent(_rewardVideoConfig?.EventClicked, null);
+		}
+
 	}
 }

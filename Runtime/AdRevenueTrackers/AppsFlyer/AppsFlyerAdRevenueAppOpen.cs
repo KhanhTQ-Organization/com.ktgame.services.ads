@@ -1,3 +1,4 @@
+using com.ktgame.core;
 using com.ktgame.ads.core;
 
 namespace com.ktgame.services.ads.appsflyer_ad_revenue
@@ -11,5 +12,12 @@ namespace com.ktgame.services.ads.appsflyer_ad_revenue
 			base.ImpressionSuccessHandler(impressionData);
 			AppsFlyerMeasureAdRevenue.LogAdRevenueEvent(impressionData);
 		}
+
+		protected override void LoadSucceededHandler()
+		{
+			base.LoadSucceededHandler();
+			AppsFlyerMeasureAdRevenue.SendAdEvent(RevenueAdSetting.Current.GetAppOpen(AnalyticsProvider.AppsFlyer)?.EventLoadSucceeded, null);
+		}
+
 	}
 }
