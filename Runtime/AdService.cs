@@ -15,6 +15,9 @@ namespace com.ktgame.services.ads
 		[Inject] private IRemoteConfigService _remoteConfigService;
 
 		private AdsRuntime _runtime;
+		private IAdsRemovedProvider _adsRemoved;
+		private IAdBlocker _blocker;
+		private IAdPauseHandler _pause;
 
 		public int Priority => 2;
 		public bool Initialized { get; set; }
@@ -38,6 +41,9 @@ namespace com.ktgame.services.ads
 			{
 				Config = new KtgameAdConfigSource(() => _remoteConfigService ?? architecture?.GetService<IRemoteConfigService>()),
 				UserType = new KtgameUserTypeSource(),
+				AdsRemoved = _adsRemoved,
+				Blocker = _blocker,
+				Pause = _pause,
 			});
 
 			Initialized = true;
@@ -52,6 +58,18 @@ namespace com.ktgame.services.ads
 			}
 
 			_runtime.ShowPrivacyOptionsForm(onComplete);
+		}
+
+		public void ConfigureHost(IAdsRemovedProvider adsRemoved, IAdBlocker blocker, IAdPauseHandler pause = null)
+		{
+			_adsRemoved = adsRemoved;
+			_blocker = blocker;
+			_pause = pause;
+			var options = _runtime != null ? _runtime.Options : null;
+			if (options == null) return;
+			options.AdsRemoved = adsRemoved;
+			options.Blocker = blocker;
+			options.Pause = pause;
 		}
 
 		public void ResetConsentForDebug() => _runtime?.ResetConsentForDebug();
