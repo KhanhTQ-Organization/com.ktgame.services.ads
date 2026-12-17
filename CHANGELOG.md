@@ -1,3 +1,10 @@
+## [1.0.30](https://github.com/KhanhTQ-Organization/com.ktgame.services.ads/compare/v1.0.29...v1.0.30) (2026-12-17)
+
+
+### Bug Fixes
+
+* add IAdService.ConfigureHost for ads ([790bf92](https://github.com/KhanhTQ-Organization/com.ktgame.services.ads/commit/790bf929e916d05ca80a089c30787fc0f85a0cd8))
+
 ## [1.0.29](https://github.com/KhanhTQ-Organization/com.ktgame.services.ads/compare/v1.0.28...v1.0.29) (2026-12-04)
 
 
