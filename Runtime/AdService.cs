@@ -444,6 +444,10 @@ namespace com.ktgame.services.ads
 				return;
 			}
 
+#if MAX_APPLOVIN
+			MaxSdk.SetHasUserConsent(CanRequestAds);
+#endif
+
 			if (!CanRequestAds)
 			{
 				Debug.LogWarning($"{LogTag} Consent does not allow ad requests yet. Ad SDKs NOT started; will retry on resume / after privacy form.");
