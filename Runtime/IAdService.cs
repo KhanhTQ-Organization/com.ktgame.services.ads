@@ -9,6 +9,7 @@ namespace com.ktgame.services.ads
 		IAdAdapter Ad { get; }
 		IAdAdapter AdBackFill { get; }
 		IAdPublisherExtension PublisherExtension { get; }
+		IAdFlow Flow { get; }
 		bool IsConsentBusy { get; }
 		bool CanRequestAds { get; }
 		bool AdsStarted { get; }

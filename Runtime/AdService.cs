@@ -23,6 +23,7 @@ namespace com.ktgame.services.ads
 		public IAdAdapter Ad => _runtime != null ? _runtime.Ad : null;
 		public IAdAdapter AdBackFill => _runtime != null ? _runtime.AdBackFill : null;
 		public IAdPublisherExtension PublisherExtension => _runtime != null ? _runtime.PublisherExtension : DefaultAdPublisherExtension.Instance;
+		public IAdFlow Flow => _runtime != null ? _runtime.Flow : null;
 		public bool AdsStarted => _runtime != null && _runtime.AdsStarted;
 		public bool IsConsentBusy => _runtime == null || _runtime.IsConsentBusy;
 		public bool CanRequestAds => _runtime != null && _runtime.CanRequestAds;
