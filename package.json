@@ -15,7 +15,8 @@
     "com.ktgame.ads.core": "1.1.0",
     "com.ktgame.config.core": "1.0.6",
     "com.ktgame.services.remote_config": "1.0.13",
-    "com.ktgame.services.scene": "1.0.15"
+    "com.ktgame.services.scene": "1.0.15",
+    "com.ktgame.services.appsflyer": "1.0.10"
   },
   "publishConfig": {
     "registry": "http://3.25.115.5:4873"

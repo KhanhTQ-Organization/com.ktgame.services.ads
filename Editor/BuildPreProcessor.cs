@@ -54,9 +54,7 @@ namespace com.ktgame.services.ads.editor
 					throw new BuildFailedException($"{buildTarget.TargetName}: missing package for {publisher}");
 				if (!string.IsNullOrEmpty(studio.extensionType))
 				{
-					var registered = TypeCache.GetTypesWithAttribute<com.ktgame.core.ServiceAttribute>()
-						.Where(t => !t.IsAbstract && typeof(IAdPublisherExtension).IsAssignableFrom(t) &&
-							((com.ktgame.core.ServiceAttribute)System.Attribute.GetCustomAttribute(t, typeof(com.ktgame.core.ServiceAttribute))).ServiceType == typeof(IAdPublisherExtension)).ToArray();
+					var registered = AdPublisherRegistry.FindExtensionTypes();
 					if (registered.Length != 1 || registered[0].FullName != studio.extensionType ||
 						!registered[0].Assembly.GetName().Name.StartsWith("com.ktgame"))
 						throw new BuildFailedException($"{buildTarget.TargetName}: expected one registered {studio.extensionType} for {studio.symbol}");
